@@ -1539,7 +1539,7 @@ const AUDIT_TXT = {"pool_admins.insert": "Administrador añadido a un evento", "
   "organizadores.insert": "Alta de administrador", "organizadores.delete": "Baja de administrador", "pools.delete": "Evento borrado",
   "superadmins.insert": "Alta de creador del sistema", "superadmins.delete": "Baja de creador del sistema",
   "telegram_canal_admins.insert": "Canal de Telegram asignado", "telegram_canal_admins.delete": "Canal de Telegram retirado",
-  crear: "Alta de administrador (panel)", cambiar_password: "Cambio de contraseña", quitar: "Baja de administrador (panel)", acceso_denegado: "Intento de acceso sin permiso", sorteo_automatico: "Asignación automática de pistas"};
+  crear: "Alta de administrador (panel)", cambiar_password: "Cambio de contraseña", quitar: "Baja de administrador (panel)", acceso_denegado: "Intento de acceso sin permiso", sorteo_automatico: "Asignación automática de pistas", sorteo_rehecho: "Pistas asignadas de nuevo (pareja incompatible tras entrar un reserva)"};
 /* ---------- Panel del creador: qué canales de Telegram ve cada administrador ---------- */
 async function renderPanel(box){
   titulos("👑 Panel del creador", "Da de alta o quita administradores, cambia su contraseña y elige qué canales de Telegram ve cada uno.");
@@ -1710,6 +1710,7 @@ function renderMenu(box){
   titulos("🏠 Inicio", "");
   const activos = cloud.pools.filter(x => x.fecha >= hoyIso());
   const p = cloud.pool, seguir = p && p.fecha >= hoyIso();
+  setTimeout(window.limpiarAvisosResueltos, 0);
   box.innerHTML = avisosHtml(null) + `
     <div class="menugrid">
     <button class="btn primary bigbtn ancho" id="mEventos">📋 Gestionar un evento activo<small>${activos.length ? `${activos.length} evento${activos.length === 1 ? "" : "s"} activo${activos.length === 1 ? "" : "s"}` : "No hay eventos activos"}</small></button>
@@ -2272,6 +2273,25 @@ window.confirmarReserva = (id, valor, poolId) => guard(async () => {
   toast(valor ? "✓ Marcado como confirmado" : "Confirmación quitada");
   window.avisosActualizados();
 });
+// Avisos de otros eventos (pantalla de Inicio): se pregunta a la base de datos si el reserva ya ha confirmado
+// en la web (o se ha borrado); si es así, el aviso desaparece. Como mucho una vez cada 30 s.
+let ultimaLimpiezaAvisos = 0;
+window.limpiarAvisosResueltos = async () => {
+  if (!cloud.sb || Date.now() - ultimaLimpiezaAvisos < 30000) return;
+  const ids = [...new Set(getAvisos().map(a => a.id).filter(Boolean))];
+  if (!ids.length) return;
+  ultimaLimpiezaAvisos = Date.now();
+  try {
+    const { data, error } = await cloud.sb.from("inscripciones").select("id,confirmado").in("id", ids.slice(-100));
+    if (error || !Array.isArray(data)) return;
+    const pendientes = new Set(data.filter(i => !i.confirmado).map(i => i.id)), mirados = new Set(ids.slice(-100));
+    const antes = getAvisos(), quedan = antes.filter(a => !mirados.has(a.id) || pendientes.has(a.id));
+    if (quedan.length === antes.length) return;
+    store.set("avisos", quedan);
+    if (window.Android && Android.revisarAvisos) Android.revisarAvisos();   // quita también las notificaciones
+    else window.avisosActualizados();
+  } catch(e) { }
+};
 function wireAvisos(){
   document.querySelectorAll("[data-confirmar]").forEach(b => b.onclick = () => confirmarReserva(b.dataset.confirmar, true, b.dataset.pool));
   document.querySelectorAll("[data-avisar]").forEach(b => b.onclick = () => {

@@ -1,14 +1,14 @@
 {
-  "versionCode": 152,
-  "versionName": "3.83",
-  "url": "https://pools-cloud.github.io/SportEventsClub/apk/SportEventsClub-3.83.apk",
-  "notas": "- Asignar pistas: × roja junto a cada nombre de las pistas para quitar a un jugador; el primer reserva ocupa su sitio y queda pendiente de confirmar (aviso a administradores y Telegram)\n- En la web, los jugadores también se pueden borrar con la × de su pista",
+  "versionCode": 153,
+  "versionName": "3.84",
+  "url": "https://pools-cloud.github.io/SportEventsClub/apk/SportEventsClub-3.84.apk",
+  "notas": "- Los avisos de reservas que suben a la lista desaparecen solos cuando el jugador confirma en la web, también la notificación del móvil\n- En Inicio se quitan los avisos ya resueltos de cualquier evento",
   "cambios": [
-    "Asignar pistas: × roja junto a cada nombre de las pistas para quitar a un jugador; el primer reserva ocupa su sitio y queda pendiente de confirmar (aviso a administradores y Telegram)",
-    "En la web, los jugadores también se pueden borrar con la × de su pista"
+    "Los avisos de reservas que suben a la lista desaparecen solos cuando el jugador confirma en la web, también la notificación del móvil",
+    "En Inicio se quitan los avisos ya resueltos de cualquier evento"
   ],
   "anterior": {
-    "versionName": "3.82",
-    "url": "https://pools-cloud.github.io/SportEventsClub/apk/SportEventsClub-3.82.apk"
+    "versionName": "3.83",
+    "url": "https://pools-cloud.github.io/SportEventsClub/apk/SportEventsClub-3.83.apk"
   }
 }
