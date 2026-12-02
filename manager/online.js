@@ -494,7 +494,13 @@ function poolFormHtml(px, v, boton){
         <input type="url" id="${px}Ubi" value="${esc(v.ubicacion || "")}" placeholder="https://maps.app.goo.gl/…" inputmode="url" autocomplete="off"></div></div>
       <label class="lbl">Notas (opcional, se ven en la web)<textarea id="${px}Notas" style="min-height:60px" placeholder="Ej.: PÁDEL INDOOR · Traed bolas">${esc(v.notas || "")}</textarea></label>
       <input type="hidden" id="${px}SinPistas" value="${v.sin_pistas ? 1 : 0}">
-      <div style="display:${v.sin_pistas ? "none" : "grid"};gap:8px">
+      ${v.sin_pistas && px === "e" ? `<div id="${px}ConvBox" style="border:1px dashed var(--line,#c9d3e3);border-radius:12px;padding:10px 12px">
+        <button type="button" class="btn small" id="${px}Convertir" style="width:100%">🎾 Convertir en competición</button>
+        <p class="help" style="margin:6px 0 0">Si lo creaste como evento por error: pasa a tener pistas, parejas y reservas. Los inscritos se mantienen.</p>
+        <div id="${px}CopiarBox" hidden style="margin-top:8px"><div class="linea"><span>📋 Copiar ajustes de</span>
+          <select id="${px}CopiarDe" class="peq" style="width:auto;max-width:60%;margin-left:auto"><option value="">— elige una competición —</option></select></div>
+          <p class="help" style="margin:4px 0 0">Solo los ajustes (formato, categoría, nivel, pistas, reservas…): el título, la fecha y el horario no cambian.</p></div></div>` : ""}
+      <div id="${px}CompBox" style="display:${v.sin_pistas ? "none" : "grid"};gap:8px">
       <div class="lbl">Formato
         <div class="modos" id="${px}Fmt" style="margin-top:4px">
           <button type="button" class="modo${v.parejas_fijas ? " on" : ""}" data-fmt="pool">🤝 Pool<small>parejas fijas: se apuntan por parejas</small></button>
@@ -520,8 +526,8 @@ function poolFormHtml(px, v, boton){
         <span style="flex:1">🔁 Repetir evento cada</span>
         <select id="${px}RepCada" class="peq" style="width:auto;margin:0;flex:none" onclick="event.stopPropagation()">${[["dias", "día"], ["semana", "semana"], ["mes", "mes"]].map(([k, t]) => `<option value="${k}"${(v.repetir_cada || "semana") === k ? " selected" : ""}>${t}</option>`).join("")}</select></label>
       <input type="hidden" id="${px}RepN" value="${+v.repetir_n || 1}"><input type="hidden" id="${px}RepHora" value="${esc(String(v.repetir_hora || "10:00").slice(0, 5))}">
-      ${v.sin_pistas ? `<div class="linea"><span>👥 Plazas</span><input type="number" id="${px}PlazasEv" min="1" max="500" step="1" inputmode="numeric" value="${v.max_jugadores || 30}" style="width:96px;margin:0 0 0 auto;text-align:center"></div>` : ""}
-      <div style="display:${v.sin_pistas ? "none" : "block"}">
+      ${v.sin_pistas ? `<div class="linea" id="${px}PlazasEvLinea"><span>👥 Plazas</span><input type="number" id="${px}PlazasEv" min="1" max="500" step="1" inputmode="numeric" value="${v.max_jugadores || 30}" style="width:96px;margin:0 0 0 auto;text-align:center"></div>` : ""}
+      <div id="${px}PistasBox" style="display:${v.sin_pistas ? "none" : "block"}">
       <div class="linea"><span>Pistas</span><select id="${px}Pistas" class="peq">${opciones1a10(Math.max(1, Math.round((v.max_jugadores || 20) / 4)))}</select>
         <span class="help" id="${px}Plazas" style="font-weight:400">(${Math.max(1, Math.round((v.max_jugadores || 20) / 4)) * 4} plazas)</span>
         <span id="${px}ResLbl" style="margin-left:auto">${v.parejas_fijas ? "Parejas de reserva" : "Reservas"}</span> <span class="help" id="${px}ResPlazas" hidden></span><select id="${px}Res" class="peq">${opciones1a10(v.parejas_fijas ? Math.min(10, Math.max(1, Math.ceil((v.max_reservas ?? 10) / 2))) : (v.max_reservas ?? 10))}</select></div>
@@ -590,6 +596,7 @@ function extrasForm(px){
   if (o.asignacion === "manual" && $(px + "Fijas") && $(px + "Fijas").checked) o.asignacion = "orden";
   if ($(px + "Ico")) o.icono = $(px + "Ico").value === "🎾" ? null : $(px + "Ico").value;
   if ($(px + "DepSel")) o.deporte_nombre = $(px + "DepSel").value === "custom" ? ($(px + "DepNom").value.replace(/\s+/g, " ").trim() || null) : null;
+  if ($(px + "SinPistas") && $(px + "SinPistas").value === "0") o.sin_pistas = false;   // también al convertir un evento en competición
   if ($(px + "SinPistas") && $(px + "SinPistas").value === "1") {
     o.sin_pistas = true; o.parejas_fijas = false; o.max_reservas = 0; if ("sorteo_auto_min" in o) o.sorteo_auto_min = null;
     o.max_jugadores = Math.max(1, Math.min(500, Math.round(+$(px + "PlazasEv").value) || 1));
@@ -654,6 +661,44 @@ function wirePoolForm(px){
   wireClubChips(px);
   const dt = $(px + "Date");
   if (dt) dt.onchange = () => { if (/^POOL\s|\sPOOL$/i.test($(px + "Title").value) && dt.value) $(px + "Title").value = poolTitle(dt.value); };
+  wireConvertir(px);
+}
+// «🎾 Convertir en competición» (al editar un evento sin pistas creado por error): aparecen los ajustes de competición
+// y se pueden copiar los de otra competición. Título, fecha, horario, precio, club e icono no cambian.
+function wireConvertir(px){
+  const b = $(px + "Convertir"); if (!b) return;
+  b.onclick = () => {
+    $(px + "SinPistas").value = "0";
+    $(px + "CompBox").style.display = "grid"; $(px + "PistasBox").style.display = "block";
+    const pl = $(px + "PlazasEvLinea"); if (pl) pl.remove();   // ya no son «plazas» sueltas: pistas × 4
+    const dep = $(px + "DepSel"); if (dep && dep.value === "custom") { dep.value = "padel"; $(px + "DepNom").hidden = true; }
+    // pistas para que quepan los inscritos que ya hay (como mucho 10)
+    const n = cloud.pool && cloud.pool.id && cloud.inscritos ? cloud.inscritos.length : 0;
+    $(px + "Pistas").value = String(Math.min(10, Math.max(1, Math.ceil(n / 4)))); $(px + "Pistas").oninput();
+    // competiciones de las que copiar: las más recientes, una por nombre y horario
+    const vistas = new Set(), sel = $(px + "CopiarDe");
+    (cloud.pools || []).filter(x => !x.sin_pistas && (!cloud.pool || x.id !== cloud.pool.id)).sort((a, c) => String(c.fecha).localeCompare(String(a.fecha)))
+      .filter(x => { const k = normTitulo(x.titulo) + "|" + normHora(x.horario); if (vistas.has(k)) return false; vistas.add(k); return true; }).slice(0, 20)
+      .forEach(x => sel.insertAdjacentHTML("beforeend", `<option value="${esc(x.id)}">${esc(x.titulo)} · ${esc(fechaCorta(x.fecha))}</option>`));
+    sel.onchange = () => { const o = (cloud.pools || []).find(x => x.id === sel.value); if (o) copiarAjustes(px, o); };
+    $(px + "CopiarBox").hidden = sel.options.length < 2;
+    b.disabled = true; b.textContent = "🎾 Se guardará como competición";
+    toast("Revisa los ajustes y pulsa «Guardar» para convertirlo");
+  };
+}
+// Pone en el formulario los ajustes de otra competición (no el título, la fecha ni el horario)
+function copiarAjustes(px, o){
+  const clic = (box, attr, val) => { const x = $(px + box) && $(px + box).querySelector(`[${attr}="${val}"]`); if (x) x.click(); };
+  if ($(px + "DepSel")) { $(px + "DepSel").value = o.deporte && TIPOS_EV[o.deporte] ? o.deporte : "padel"; $(px + "DepSel").onchange(); if (o.deporte === "custom") $(px + "DepNom").value = o.deporte_nombre || ""; }
+  clic("Fmt", "data-fmt", o.parejas_fijas ? "pool" : "mixing");
+  clic("Tipo", "data-tipo", CATEGORIAS[o.tipo_sorteo] ? o.tipo_sorteo : "mixto");
+  clic("Nivel", "data-nivel", o.nivel ?? "");
+  clic("Asig", "data-asig", o.parejas_fijas && asignacionDe(o) === "orden" ? "manual" : asignacionDe(o));
+  if ($(px + "AutoMin")) $(px + "AutoMin").value = String(o.sorteo_auto_min || "");
+  $(px + "Pistas").value = String(Math.min(10, Math.max(1, Math.round((o.max_jugadores || 20) / 4)))); $(px + "Pistas").oninput();
+  $(px + "Res").value = String(Math.min(10, Math.max(1, o.parejas_fijas ? Math.ceil((o.max_reservas ?? 10) / 2) : (o.max_reservas ?? 10)))); $(px + "Res").dispatchEvent(new Event("change"));
+  if ($(px + "PorMovil")) $(px + "PorMovil").value = String(Math.min(o.max_por_movil ?? 5, (+$(px + "Pistas").value) * 4));
+  toast(`Ajustes copiados de «${o.titulo}»`);
 }
 // Guarda (insert/update) y, si la base de datos aún no tiene la columna «notas», reintenta sin ella
 // No puede haber dos eventos con el mismo nombre, el mismo día y a la misma hora (con otra hora, sí)
@@ -2126,10 +2171,24 @@ function wireCloud(){
     const en = encuestaDeForm("e");
     if (en && p.encuesta && en.encuesta && encuestaPierdeVotos(p.encuesta, en.encuesta)
         && !await ask("Has cambiado la pregunta o una opción que ya había en la encuesta.\n\nLos votos que ya había se pondrán a cero. (Añadir opciones nuevas no borra los votos.)", "Guardar")) return;
+    const convierte = !!p.sin_pistas && $("eSinPistas") && $("eSinPistas").value === "0";
+    if (convierte) {
+      const r0 = readPoolForm("e"), n = (cloud.inscritos || []).length, sobran = Math.max(0, n - r0.max_jugadores);
+      if (!await ask(`🎾 ¿Convertir «${p.titulo}» en competición?\n\n${r0.max_jugadores / 4} pistas (${r0.max_jugadores} plazas) y ${r0.max_reservas} ${r0.parejas_fijas ? "plazas de reserva" : "reservas"}. Los ${n} inscritos se mantienen${sobran ? `: los ${sobran} últimos pasan a reservas` : ""}.\n\nEl título, la fecha y el horario no cambian.`, "Convertir")) return;
+    }
     guard(async () => {
     const row = readPoolForm("e");
     if (!row.fecha || !row.titulo) { toast("Pon fecha y título"); return; }
+    if (convierte) row.sorteo_auto_hecho = null;
     const data = await savePool(row, p.id);
+    if (convierte) {
+      await guardarAdmins(data, "e", false);
+      cloud.pool = data; cloud.pools = cloud.pools.map(x => x.id === data.id ? data : x);
+      state.header = poolToHeader(data); save();
+      await selectPool(data); cloud.vista = "evento"; if (window.renderCloud) renderCloud();
+      toast("🎾 Convertido en competición");
+      return;
+    }
     await guardarAdmins(data, "e", false);
     cloud.pool = data; cloud.pools = cloud.pools.map(x => x.id === data.id ? data : x); recordarOcultos();
     state.header = poolToHeader(data); save();

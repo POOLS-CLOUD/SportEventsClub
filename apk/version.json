@@ -1,14 +1,14 @@
 {
-  "versionCode": 154,
-  "versionName": "3.85",
-  "url": "https://pools-cloud.github.io/SportEventsClub/apk/SportEventsClub-3.85.apk",
-  "notas": "- Si 10 minutos antes de empezar no se han asignado las pistas, se asignan solas con las opciones del evento\n- En la web, 2 horas después de empezar se cambian las pistas por «En breve se habilitarán las reservas»",
+  "versionCode": 155,
+  "versionName": "3.86",
+  "url": "https://pools-cloud.github.io/SportEventsClub/apk/SportEventsClub-3.86.apk",
+  "notas": "- Editar evento: botón «Convertir en competición» para los eventos creados sin pistas por error\n- Al convertir, se pueden copiar los ajustes de otra competición (sin tocar título, fecha ni horario)",
   "cambios": [
-    "Si 10 minutos antes de empezar no se han asignado las pistas, se asignan solas con las opciones del evento",
-    "En la web, 2 horas después de empezar se cambian las pistas por «En breve se habilitarán las reservas»"
+    "Editar evento: botón «Convertir en competición» para los eventos creados sin pistas por error",
+    "Al convertir, se pueden copiar los ajustes de otra competición (sin tocar título, fecha ni horario)"
   ],
   "anterior": {
-    "versionName": "3.84",
-    "url": "https://pools-cloud.github.io/SportEventsClub/apk/SportEventsClub-3.84.apk"
+    "versionName": "3.85",
+    "url": "https://pools-cloud.github.io/SportEventsClub/apk/SportEventsClub-3.85.apk"
   }
 }
