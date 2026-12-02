@@ -370,7 +370,8 @@ const TXT = {
     soonOpen: t => `⏳ En breve se abrirán las inscripciones para la ${t}`, spots: n => `${n} plazas`, nextDate: "Próxima fecha",
     avisoTxt: {suspendido: "SUSPENDIDO", standby: "EVENTO EN STAND BY"},
     open: "Inscripción abierta", closed: "Inscripción cerrada", drawn: "Pistas asignadas", drawDone: "🎾 Pistas asignadas", reservesOnly: "Solo reservas", openReserves: "Inscripción solo reservas", level: n => `📶 NIVEL: ${n || "-"}`, hiddenTag: "🔒 OCULTO · no sale al público", hiddenPill: "🔒 Evento privado", map: "🗺 Cómo llegar",
-    reservesOnlyNote: "Las pistas ya están asignadas: la lista está cerrada, pero aún puedes apuntarte como reserva dejando tu nombre y teléfono de contacto para ser avisado (el teléfono solo será visible para el administrador).",
+    bookingsSoon: "EN BREVE SE HABILITARÁN LAS RESERVAS",
+    reservesOnlyNote: "Las pistas ya están asignadas:la lista está cerrada, pero aún puedes apuntarte como reserva dejando tu nombre y teléfono de contacto para ser avisado (el teléfono solo será visible para el administrador).",
     phoneLabel: "Teléfono de contacto", phoneOpt: "(opcional, pero recomendable)", phoneReq: "(obligatorio para reservas)", phonePh: "Ej.: 600 123 456", phoneNote: "Solo lo ve el organizador, por si necesita avisarte de algún cambio. También te servirá para borrarte si entras desde otro móvil o navegador.", privacyShort: "Cómo tratamos tus datos", phoneMust: "(obligatorio)",
     manageOwn: "🏆 ¿Organizas competiciones? Escríbenos",
     ctTitle: "Escríbenos", ctText: "Cuéntanos qué competiciones organizas y te contestamos lo antes posible.", ctName: "Tu nombre", ctContact: "Tu email o teléfono",
@@ -439,7 +440,8 @@ const TXT = {
     soonOpen: t => `⏳ Registration for ${t} will open shortly`, spots: n => `${n} spots`, nextDate: "Next date",
     avisoTxt: {suspendido: "SUSPENDED", standby: "EVENT ON STAND BY"},
     open: "Registration open", closed: "Registration closed", drawn: "Courts assigned", drawDone: "🎾 Courts assigned", reservesOnly: "Waiting list only", openReserves: "Registration: waiting list only", level: n => `📶 LEVEL: ${n || "-"}`, hiddenTag: "🔒 HIDDEN · not shown to the public", hiddenPill: "🔒 Private event", map: "🗺 Directions",
-    reservesOnlyNote: "The courts have been assigned: the list is closed, but you can still join the waiting list by leaving your name and a contact phone number so we can let you know (the phone number will only be visible to the administrator).",
+    bookingsSoon: "BOOKINGS WILL OPEN SHORTLY",
+    reservesOnlyNote: "The courts have been assigned:the list is closed, but you can still join the waiting list by leaving your name and a contact phone number so we can let you know (the phone number will only be visible to the administrator).",
     phoneLabel: "Contact phone", phoneOpt: "(optional, but recommended)", phoneReq: "(required for the waiting list)", phonePh: "E.g. 600 123 456", phoneNote: "Only the organiser sees it, in case they need to let you know about a change. You'll also need it to remove yourself from another phone or browser.", privacyShort: "How we handle your data", phoneMust: "(required)",
     manageOwn: "🏆 Do you organise competitions? Get in touch",
     ctTitle: "Get in touch", ctText: "Tell us what competitions you organise and we'll get back to you soon.", ctName: "Your name", ctContact: "Your email or phone",
@@ -961,6 +963,15 @@ function vistaPool(){
 
   const main = $("main"); main.replaceChildren();
   $("bTelegram").hidden = !D.tgEnlace; $("bTelegram").textContent = matchMedia("(max-width:520px)").matches ? T().tgShort : T().followTg; if (D.tgEnlace) $("bTelegram").href = D.tgEnlace;
+  // 2 horas después de la hora de inicio, con las pistas ya asignadas: en vez de las pistas, «En breve se habilitarán las reservas»
+  clearTimeout(vistaPool.t);
+  const mIni = /^\s*(\d{1,2})[:.h](\d{2})/.exec(p.horario || ""), fin2h = mIni ? (() => { const d = fecha(p.fecha); d.setHours(+mIni[1], +mIni[2] + 120, 0, 0); return d.getTime(); })() : null;
+  if (D.resultados.length && fin2h && Date.now() >= fin2h) {
+    main.append(h("div", {class: "note", style: "margin-top:14px;text-align:center;font-weight:800;font-size:18px;padding:22px 16px"}, "⏳ " + T().bookingsSoon));
+    $("actions").hidden = true; $("bCopyList").hidden = true; main.className = "wrap noBar";
+    return;
+  }
+  if (fin2h && fin2h > Date.now() && fin2h - Date.now() < 864e5) vistaPool.t = setTimeout(() => { if (POOL && POOL.id === p.id) vistaPool(); }, fin2h - Date.now() + 1000);
   // resultado del sorteo, lo primero cuando ya está hecho
   if (D.resultados.length) {
     const pistas = {};

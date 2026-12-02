@@ -510,7 +510,7 @@ function poolFormHtml(px, v, boton){
           <button type="button" class="modo${asignacionDe(v) === "orden" ? " on" : ""}${v.parejas_fijas ? " hidden" : ""}" data-asig="orden">🔢 Por orden<small>los primeros, a la pista 1</small></button>
           <button type="button" class="modo${asignacionDe(v) === "manual" ? " on" : ""}" data-asig="manual">✋ Manual<small>tú las colocas en «Jugadores»</small></button></div></div>
       <div class="linea"><span>⏰ Asignar pistas solas <span class="help" style="font-weight:400">(antes de la hora de inicio)</span></span>
-        <select id="${px}AutoMin" class="peq" style="width:auto;margin-left:auto">${[["", "No"], ["15", "15 min antes"], ["30", "30 min antes"], ["60", "1 hora antes"], ["120", "2 horas antes"]].map(([k, t]) => `<option value="${k}"${String(v.sorteo_auto_min || "") === k ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+        <select id="${px}AutoMin" class="peq" style="width:auto;margin-left:auto">${[["", "10 min antes (por defecto)"], ["15", "15 min antes"], ["30", "30 min antes"], ["60", "1 hora antes"], ["120", "2 horas antes"]].map(([k, t]) => `<option value="${k}"${String(v.sorteo_auto_min || "") === k ? " selected" : ""}>${t}</option>`).join("")}</select></div>
       </div>
       <label style="display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px;padding:4px 0">
         <input type="checkbox" id="${px}Oculto" ${v.oculto ? "checked" : ""} style="width:22px;height:22px;margin:0">
@@ -584,7 +584,7 @@ function extrasForm(px){
   if ($(px + "Nivel")) { const nv = $(px + "Nivel").querySelector(".modo.on"); o.nivel = nv ? +nv.dataset.nivel || null : null; }
   if ($(px + "PorMovil")) o.max_por_movil = +$(px + "PorMovil").value;
   if ($(px + "Repetir")) o.repetir_semanal = $(px + "Repetir").checked;
-  if ($(px + "AutoMin")) { o.sorteo_auto_min = +$(px + "AutoMin").value || null; o.sorteo_auto_hecho = null; }   // asignación automática (cambio 74)
+  if ($(px + "AutoMin")) { o.sorteo_auto_min = +$(px + "AutoMin").value || null; o.sorteo_auto_hecho = null; }   // asignación automática (cambio 74); vacío = 10 min antes (cambio 77)
   const asig = $(px + "Asig") && $(px + "Asig").querySelector(".modo.on"); if (asig) o.asignacion = asig.dataset.asig;
   // en un Pool «manual» se guarda como «orden» (es lo mismo y no necesita el cambio 45)
   if (o.asignacion === "manual" && $(px + "Fijas") && $(px + "Fijas").checked) o.asignacion = "orden";
